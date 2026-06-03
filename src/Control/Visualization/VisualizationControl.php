@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Stepapo\Visualization\Control\Visualization;
 
 use Nette\Application\BadRequestException;
+use Nextras\Dbal\Drivers\Exception\QueryException;
 use Nextras\Orm\Collection\ICollection;
 use Nextras\Orm\Model\IModel;
 use Stepapo\Data\Column;
@@ -35,11 +36,21 @@ class VisualizationControl extends DataControl implements MainComponent
 	) {}
 
 
+	public function loadState(array $params): void
+	{
+		parent::loadState($params);
+		try {
+			$this->filter()->sort();
+		} catch (QueryException $e) {
+			throw new BadRequestException($e->getMessage());
+		}
+	}
+
+
 	public function render(): void
 	{
 		$this->template->columnColumn = $this->getColumnColumn();
 		$this->template->valueColumn = $this->getValueColumn();
-		$this->filter()->sort();
 		$this->template->render($this->getView()->visualizationTemplate);
 	}
 
@@ -60,7 +71,7 @@ class VisualizationControl extends DataControl implements MainComponent
 	{
 		$visibleColumns = array_filter(
 			$this->visualization->columns,
-			fn(Column $c) => $c->cross && $c->filter && !$c->filter->hide && $c->name !== $this->getColumnColumn()->name
+			fn(Column $c) => $c->cross && ($c->filter && !$c->filter->hide) && $c->name !== $this->getColumnColumn()->name
 		);
 		$control = new FilterListControl($this, $this->visualization->columns, $visibleColumns);
 		$control->onFilter[] = function (FilterListControl $filterList) {
@@ -101,11 +112,7 @@ class VisualizationControl extends DataControl implements MainComponent
 			if (!$value) {
 				continue;
 			}
-			if (!isset($column->filter->options[$value])) {
-				$this->getComponent('filterList')->getComponent('filter')->getComponent($column->name)->value = null;
-				continue;
-			}
-			if ($column->filter->options[$value] instanceof Option && $column->filter->options[$value]->condition) {
+			if (isset($column->filter->options[$value]) && $column->filter->options[$value] instanceof Option && $column->filter->options[$value]->condition) {
 				$this->collection = $this->getCollection()->findBy($column->filter->options[$value]->condition);
 			} else {
 				$this->collection = $this->getCollection()->findBy([$column->name => $value]);
