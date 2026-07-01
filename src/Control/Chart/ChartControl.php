@@ -8,6 +8,7 @@ use Nextras\Orm\Collection\ICollection;
 use Nextras\Orm\Entity\IEntity;
 use Nextras\Orm\Relationships\HasMany;
 use Stepapo\Data\Control\DataControl;
+use Stepapo\Data\Control\Filter\FilterControl;
 use Stepapo\Visualization\Control\Visualization\VisualizationControl;
 use Stepapo\Visualization\Visualization;
 
@@ -34,17 +35,17 @@ class ChartControl extends DataControl
 		$this->template->count = $this->collection->count();
 		foreach ($this->collection as $item) {
 			$rowValue = 0;
-			$columnValue = $this->main->getColumnColumn()->name == 'month' ? $item->getMonth() : ($this->main->getColumnColumn()->name == 'day' ? $item->date->format('Y-m-d') : $item->getRawValue($this->main->getColumnColumn()->name));
+			$columnValue = $this->main->getColumnColumn()->name == 'month' && method_exists($item, 'getMonth') ? $item->getMonth() : ($this->main->getColumnColumn()->name == 'day' && $item->hasValue('date') ? $item->getValue('date')->format('Y-m-d') : $item->getRawValue($this->main->getColumnColumn()->name));
 			$this->items[$rowValue][$columnValue] = $item;
-			$this->items[$rowValue]['total'] = ($items[$rowValue]['total'] ?? 0) + ($this->getValue($item, $this->main->getValueColumn()->columnName) !== null ? $this->getValue($item, $this->main->getValueColumn()->columnName)[0] : 0);
-			if (!isset($columnHeaderItems[$columnValue])) {
+			$this->items[$rowValue]['total'] = ($this->items[$rowValue]['total'] ?? 0) + ($this->getValue($item, $this->main->getValueColumn()->columnName) !== null ? $this->getValue($item, $this->main->getValueColumn()->columnName)[0] : 0);
+			if (!isset($this->columnHeaderItems[$columnValue])) {
 				$this->columnHeaderItems[$columnValue] = $item;
 			}
 		}
-		uasort($this->columnHeaderItems, fn($a, $b) =>
+		uasort($this->columnHeaderItems, fn(IEntity $a, IEntity $b) =>
 			strnatcmp(
-				$this->main->getColumnColumn()->name == 'month' ? (string) $a->getMonth() : ($this->main->getColumnColumn()->name == 'day' ? $a->date->format('Y-m-d') : (string) $this->getValue($a, $this->main->getColumnColumn()->columnName)[0]),
-				$this->main->getColumnColumn()->name == 'month' ? (string) $b->getMonth() : ($this->main->getColumnColumn()->name == 'day' ? $b->date->format('Y-m-d') : (string) $this->getValue($b, $this->main->getColumnColumn()->columnName)[0])
+				$this->main->getColumnColumn()->name == 'month' && method_exists($a, 'getMonth') ? (string) $a->getMonth() : ($this->main->getColumnColumn()->name == 'day' && $a->hasValue('date') ? $a->getValue('date')->format('Y-m-d') : (string) $this->getValue($a, $this->main->getColumnColumn()->columnName)[0]),
+				$this->main->getColumnColumn()->name == 'month' && method_exists($b, 'getMonth') ? (string) $b->getMonth() : ($this->main->getColumnColumn()->name == 'day' && $b->hasValue('date') ? $b->getValue('date')->format('Y-m-d') : (string) $this->getValue($b, $this->main->getColumnColumn()->columnName)[0])
 			)
 		);
 		uasort($this->items, fn($a, $b) => -($a['total'] <=> $b['total']));
@@ -60,7 +61,7 @@ class ChartControl extends DataControl
 	}
 
 
-	public function getValue(IEntity $entity, $columnName): ?array
+	public function getValue(IEntity $entity, string $columnName): ?array
 	{
 		$columnNames = explode('.', $columnName);
 		$values = [$entity];
@@ -152,7 +153,7 @@ class ChartControl extends DataControl
 					}
 					if (count($this->items) == 1 && in_array($columnColumn->name, ['year', 'month']) && $valueColumn->chart->cumulative) {
 						if (isset($cols[$columnColumn->name == 'month' ? $columnHeaderItem->getMonth() : $columnHeaderItem->getRawValue($columnColumn->name)])) {
-							$row[] = ['v' => $vo * ($valueColumn->multiply ?: 1)];
+							$row[] = ['v' => ($vo ?? $v) * ($valueColumn->multiply ?: 1)];
 						} else {
 							$row[] = ['v' => null];
 						}
@@ -183,13 +184,15 @@ class ChartControl extends DataControl
 	{
 		$columnColumn = $this->main->getColumnColumn();
 		$valueColumn = $this->main->getValueColumn();
+		/** @var FilterControl $yearFilterComponent */
+		$yearFilterComponent = $this->main->getComponent('filterList-filter-year');
 		$options = [
 			'interpolateNulls' => true,
 			'fontName' => $this->visualization->fontName === 'system' ? "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" : $this->visualization->fontName,
 			'fontSize' => $this->visualization->fontSize,
 			'hAxis' => [
 				'gridlines' => [
-					'count' => min(ceil(count($this->columnHeaderItems) / ($columnColumn->name == 'month' && !$this->main->getComponent('filterList')->getComponent('filter')->getComponent('year')->value ? 12 : 1)), ($columnColumn->name == 'day' ? 10 : 15)),
+					'count' => min(ceil(count($this->columnHeaderItems) / ($columnColumn->name == 'month' && !$yearFilterComponent->value ? 12 : 1)), ($columnColumn->name == 'day' ? 10 : 15)),
 					'color' => $this->visualization->gridlineColor,
 				],
 				'format' => $columnColumn->chart?->hFormat ? $columnColumn->chart->hFormat : null,

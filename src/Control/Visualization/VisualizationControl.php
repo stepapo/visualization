@@ -10,10 +10,10 @@ use Nextras\Orm\Collection\ICollection;
 use Nextras\Orm\Model\IModel;
 use Stepapo\Data\Column;
 use Stepapo\Data\Control\DataControl;
+use Stepapo\Data\Control\Filter\FilterControl;
 use Stepapo\Data\Control\FilterList\FilterListControl;
 use Stepapo\Data\Control\MainComponent;
 use Stepapo\Data\Helper;
-use Stepapo\Data\Option;
 use Stepapo\Visualization\Control\Chart\ChartControl;
 use Stepapo\Visualization\Control\ColumnPicker\ColumnPickerControl;
 use Stepapo\Visualization\Control\ValuePicker\ValuePickerControl;
@@ -85,7 +85,9 @@ class VisualizationControl extends DataControl implements MainComponent
 	{
 		$control = new ColumnPickerControl($this, $this->visualization->columns, $this->visualization->defaultColumn);
 		$control->onPick[] = function (ColumnPickerControl $columnPicker) {
-			$this->getComponent('filterList')->getComponent('filter')->getComponent($columnPicker->column)->value = null;
+			/** @var FilterControl $component */
+			$component = $this->getComponent('filterList')->getComponent('filter')->getComponent($columnPicker->column);
+			$component->value = null;
 			$this->redrawControl();
 		};
 		return $control;
@@ -108,11 +110,13 @@ class VisualizationControl extends DataControl implements MainComponent
 			if (!$column->filter || $column->name === $this->getColumnColumn()->name) {
 				continue;
 			}
-			$value = $this->getComponent('filterList')->getComponent('filter')->getComponent($column->name)->value;
+			/** @var FilterControl $component */
+			$component = $this->getComponent('filterList')->getComponent('filter')->getComponent($column->name);
+			$value = $component->value;
 			if (!$value) {
 				continue;
 			}
-			if (isset($column->filter->options[$value]) && $column->filter->options[$value] instanceof Option && $column->filter->options[$value]->condition) {
+			if (isset($column->filter->options[$value]) && $column->filter->options[$value]->condition) {
 				$this->collection = $this->getCollection()->findBy($column->filter->options[$value]->condition);
 			} else {
 				$this->collection = $this->getCollection()->findBy([$column->name => $value]);
@@ -174,8 +178,10 @@ class VisualizationControl extends DataControl implements MainComponent
 			$addYear = true;
 			foreach ($this->getCrossColumnNames() as $columnName) {
 				$c = $this->visualization->columns[$columnName];
+				/** @var FilterControl $component */
+				$component = $this->getComponent('filterList')->getComponent('filter')->getComponent($columnName);
 				$filterValue = $c->filter && $c->name !== $this->getColumnColumn()->name
-					? $this->getComponent('filterList')->getComponent('filter')->getComponent($columnName)->value
+					? $component->value
 					: null;
 				if ((!$c->hide && $column === $columnName) || $filterValue) {
 					if ($addBy) {
