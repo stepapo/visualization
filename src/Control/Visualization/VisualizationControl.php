@@ -33,7 +33,8 @@ class VisualizationControl extends DataControl implements MainComponent
 	public function __construct(
 		private Visualization $visualization,
 		private IModel $orm,
-	) {}
+	) {
+	}
 
 
 	public function loadState(array $params): void
@@ -71,7 +72,7 @@ class VisualizationControl extends DataControl implements MainComponent
 	{
 		$visibleColumns = array_filter(
 			$this->visualization->columns,
-			fn(Column $c) => $c->cross && ($c->filter && !$c->filter->hide) && $c->name !== $this->getColumnColumn()->name
+			fn(Column $c) => $c->cross && ($c->filter && !$c->filter->hide) && $c->name !== $this->getColumnColumn()->name,
 		);
 		$control = new FilterListControl($this, $this->visualization->columns, $visibleColumns);
 		$control->onFilter[] = function (FilterListControl $filterList) {
@@ -85,8 +86,8 @@ class VisualizationControl extends DataControl implements MainComponent
 	{
 		$control = new ColumnPickerControl($this, $this->visualization->columns, $this->visualization->defaultColumn);
 		$control->onPick[] = function (ColumnPickerControl $columnPicker) {
-			/** @var FilterControl $component */
 			$component = $this->getComponent('filterList')->getComponent('filter')->getComponent($columnPicker->column);
+			\assert($component instanceof FilterControl);
 			$component->value = null;
 			$this->redrawControl();
 		};
@@ -104,14 +105,14 @@ class VisualizationControl extends DataControl implements MainComponent
 	}
 
 
-	private function filter(): VisualizationControl
+	private function filter(): self
 	{
 		foreach ($this->visualization->columns as $column) {
 			if (!$column->filter || $column->name === $this->getColumnColumn()->name) {
 				continue;
 			}
-			/** @var FilterControl $component */
 			$component = $this->getComponent('filterList')->getComponent('filter')->getComponent($column->name);
+			\assert($component instanceof FilterControl);
 			$value = $component->value;
 			if (!$value) {
 				continue;
@@ -126,7 +127,7 @@ class VisualizationControl extends DataControl implements MainComponent
 	}
 
 
-	private function sort(): VisualizationControl
+	private function sort(): self
 	{
 		if ($this->getColumnColumn()->name === 'month') {
 			$this->collection = $this->getCollection()->orderBy('year');
@@ -161,7 +162,7 @@ class VisualizationControl extends DataControl implements MainComponent
 		if (!isset($this->crossColumnNames)) {
 			$this->crossColumnNames = array_map(
 				fn(Column $column) => $column->name,
-				array_filter($this->visualization->columns, fn(Column $column) => $column->cross)
+				array_filter($this->visualization->columns, fn(Column $column) => $column->cross),
 			);
 		}
 		return $this->crossColumnNames;
@@ -172,14 +173,14 @@ class VisualizationControl extends DataControl implements MainComponent
 	{
 		if (!isset($this->collection)) {
 			$repositoryName = $this->visualization->entityName;
-//			$row = $this->getComponent('rowPicker')->row ?? $this->visualization->defaultRow;
-			$column = $this->getComponent('columnPicker')->column ?? $this->visualization->defaultColumn;
+			//			$row = $this->getComponent('rowPicker')->row ?? $this->visualization->defaultRow;
+						$column = $this->getComponent('columnPicker')->column ?? $this->visualization->defaultColumn;
 			$addBy = true;
 			$addYear = true;
 			foreach ($this->getCrossColumnNames() as $columnName) {
 				$c = $this->visualization->columns[$columnName];
-				/** @var FilterControl $component */
 				$component = $this->getComponent('filterList')->getComponent('filter')->getComponent($columnName);
+				\assert($component instanceof FilterControl);
 				$filterValue = $c->filter && $c->name !== $this->getColumnColumn()->name
 					? $component->value
 					: null;

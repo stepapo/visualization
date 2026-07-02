@@ -11,6 +11,7 @@ use Stepapo\Data\Control\DataControl;
 use Stepapo\Data\Control\Filter\FilterControl;
 use Stepapo\Visualization\Control\Visualization\VisualizationControl;
 use Stepapo\Visualization\Visualization;
+use function count, in_array;
 
 
 /**
@@ -27,7 +28,8 @@ class ChartControl extends DataControl
 		private Visualization $visualization,
 		private ICollection $collection,
 		private array $columns,
-	) {}
+	) {
+	}
 
 
 	public function render(): void
@@ -42,11 +44,12 @@ class ChartControl extends DataControl
 				$this->columnHeaderItems[$columnValue] = $item;
 			}
 		}
-		uasort($this->columnHeaderItems, fn(IEntity $a, IEntity $b) =>
-			strnatcmp(
+		uasort(
+			$this->columnHeaderItems,
+			fn(IEntity $a, IEntity $b) => strnatcmp(
 				$this->main->getColumnColumn()->name == 'month' && method_exists($a, 'getMonth') ? (string) $a->getMonth() : ($this->main->getColumnColumn()->name == 'day' && $a->hasValue('date') ? $a->getValue('date')->format('Y-m-d') : (string) $this->getValue($a, $this->main->getColumnColumn()->columnName)[0]),
-				$this->main->getColumnColumn()->name == 'month' && method_exists($b, 'getMonth') ? (string) $b->getMonth() : ($this->main->getColumnColumn()->name == 'day' && $b->hasValue('date') ? $b->getValue('date')->format('Y-m-d') : (string) $this->getValue($b, $this->main->getColumnColumn()->columnName)[0])
-			)
+				$this->main->getColumnColumn()->name == 'month' && method_exists($b, 'getMonth') ? (string) $b->getMonth() : ($this->main->getColumnColumn()->name == 'day' && $b->hasValue('date') ? $b->getValue('date')->format('Y-m-d') : (string) $this->getValue($b, $this->main->getColumnColumn()->columnName)[0]),
+			),
 		);
 		uasort($this->items, fn($a, $b) => -($a['total'] <=> $b['total']));
 		$this->template->table = $this->createTable();
@@ -102,7 +105,7 @@ class ChartControl extends DataControl
 		$columns = [];
 		$columnColumn = $this->main->getColumnColumn();
 		$valueColumn = $this->main->getValueColumn();
-		if (in_array($columnColumn->name, ['year', 'month', 'day'])) {
+		if (in_array($columnColumn->name, ['year', 'month', 'day'], true)) {
 			$columns[] = ['label' => 'Datum', 'type' => 'date'];
 		} else {
 			$columns[] = ['label' => $columnColumn->label, 'type' => 'string'];
@@ -110,7 +113,11 @@ class ChartControl extends DataControl
 		if (count($this->items) > 1 || !$valueColumn->chart->series) {
 			foreach ($this->items as $cols) {
 				$columns[] = ['label' => 'Celkem', 'type' => 'number'];
-				if (count($this->items) == 1 && in_array($columnColumn->name, ['year', 'month']) && $valueColumn->chart->cumulative) {
+				if (
+					count($this->items) == 1
+					&& in_array($columnColumn->name, ['year', 'month'], true)
+					&& $valueColumn->chart->cumulative
+				) {
 					$columns[] = ['label' => 'Přírůstek', 'type' => 'number'];
 				}
 			}
@@ -132,14 +139,14 @@ class ChartControl extends DataControl
 		$value = [];
 		foreach ($this->columnHeaderItems as $columnHeaderItem) {
 			$row = [];
-			if (in_array($columnColumn->name, ['year', 'month', 'day']) && isset($columnHeaderItem->year)) {
+			if (in_array($columnColumn->name, ['year', 'month', 'day'], true) && isset($columnHeaderItem->year)) {
 				$row[] = ['v' => 'Date(' . $columnHeaderItem->year . ', ' . (isset($columnHeaderItem->month) ? $columnHeaderItem->month - 1 : 0) . ', ' . ($columnHeaderItem->day ?? 1) . ')'];
 			} else {
 				$row[] = ['v' => $this->getValue($columnHeaderItem, $columnColumn->columnName)[0]];
 			}
 			if (count($this->items) > 1 || !$valueColumn->chart->series) {
 				foreach ($this->items as $rowId => $cols) {
-					if (in_array($columnColumn->name, ['year', 'month', 'day']) && $valueColumn->chart?->cumulative) {
+					if (in_array($columnColumn->name, ['year', 'month', 'day'], true) && $valueColumn->chart?->cumulative) {
 						$v = isset($cols[$columnColumn->name == 'month' ? $columnHeaderItem->getMonth() : $columnHeaderItem->getRawValue($columnColumn->name)]) && $this->getValue($cols[$columnColumn->name == 'month' ? $columnHeaderItem->getMonth() : ($columnColumn->name == 'day' ? $columnHeaderItem->date->format('Y-m-d') : $columnHeaderItem->getRawValue($columnColumn->name))], $valueColumn->columnName) ? ($value[$rowId] ?? $valueColumn->chart->base) + ($this->getValue($cols[$columnColumn->name == 'month' ? $columnHeaderItem->getMonth() : $columnHeaderItem->getRawValue($columnColumn->name)], $valueColumn->columnName)[0]) : null;
 						$value[$rowId] = $v == null ? ($value[$rowId] ?? $valueColumn->chart->base) : $v;
 						$vo = isset($cols[$columnColumn->name == 'month' ? $columnHeaderItem->getMonth() : $columnHeaderItem->getRawValue($columnColumn->name)]) && $this->getValue($cols[$columnColumn->name == 'month' ? $columnHeaderItem->getMonth() : ($columnColumn->name == 'day' ? $columnHeaderItem->date->format('Y-m-d') : $columnHeaderItem->getRawValue($columnColumn->name))], $valueColumn->columnName) ? $this->getValue($cols[$columnColumn->name == 'month' ? $columnHeaderItem->getMonth() : $columnHeaderItem->getRawValue($columnColumn->name)], $valueColumn->columnName)[0] : null;
@@ -151,7 +158,11 @@ class ChartControl extends DataControl
 					} else {
 						$row[] = ['v' => null];
 					}
-					if (count($this->items) == 1 && in_array($columnColumn->name, ['year', 'month']) && $valueColumn->chart->cumulative) {
+					if (
+						count($this->items) == 1
+						&& in_array($columnColumn->name, ['year', 'month'], true)
+						&& $valueColumn->chart->cumulative
+					) {
 						if (isset($cols[$columnColumn->name == 'month' ? $columnHeaderItem->getMonth() : $columnHeaderItem->getRawValue($columnColumn->name)])) {
 							$row[] = ['v' => ($vo ?? $v) * ($valueColumn->multiply ?: 1)];
 						} else {
@@ -164,7 +175,7 @@ class ChartControl extends DataControl
 				$item = array_values($this->items)[0];
 				foreach ($valueColumn->chart->series as $serie) {
 					$column = $this->columns[$serie];
-					if (in_array($columnColumn->name, ['year', 'month', 'day']) && $column->chart?->cumulative) {
+					if (in_array($columnColumn->name, ['year', 'month', 'day'], true) && $column->chart?->cumulative) {
 						$v = $value[$rowId] = $this->getValue($item[$columnColumn->name == 'month' ? $columnHeaderItem->getMonth() : ($columnColumn->name == 'day' ? $columnHeaderItem->date->format('Y-m-d') : $columnHeaderItem->getRawValue($columnColumn->name))], $column->columnName) ? ($value[$rowId] ?? $column->chart->base) + $this->getValue($item[$columnColumn->name == 'month' ? $columnHeaderItem->getMonth() : ($columnColumn->name == 'day' ? $columnHeaderItem->date->format('Y-m-d') : $columnHeaderItem->getRawValue($columnColumn->name))], $column->columnName)[0] : null;
 					} else {
 						$v = $this->getValue($item[$columnColumn->name == 'month' ? $columnHeaderItem->getMonth() : ($columnColumn->name == 'day' ? $columnHeaderItem->date->format('Y-m-d') : $columnHeaderItem->getRawValue($columnColumn->name))], $column->columnName) ? $this->getValue($item[$columnColumn->name == 'month' ? $columnHeaderItem->getMonth() : ($columnColumn->name == 'day' ? $columnHeaderItem->date->format('Y-m-d') : $columnHeaderItem->getRawValue($columnColumn->name))], $column->columnName)[0] : null;
@@ -184,8 +195,8 @@ class ChartControl extends DataControl
 	{
 		$columnColumn = $this->main->getColumnColumn();
 		$valueColumn = $this->main->getValueColumn();
-		/** @var FilterControl $yearFilterComponent */
 		$yearFilterComponent = $this->main->getComponent('filterList-filter-year');
+		\assert($yearFilterComponent instanceof FilterControl);
 		$options = [
 			'interpolateNulls' => true,
 			'fontName' => $this->visualization->fontName === 'system' ? "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" : $this->visualization->fontName,
@@ -221,7 +232,7 @@ class ChartControl extends DataControl
 			'chartArea' => [
 				'left' => $valueColumn->chart?->left !== null ? $valueColumn->chart->left : 0,
 				'right' => $valueColumn->chart?->right !== null ? $valueColumn->chart->right : 0,
-				'top' => count($this->items) > 1 || $valueColumn->chart->series || (in_array($columnColumn->name, ['year', 'month']) && $valueColumn->chart->cumulative) ? 25 : ($columnColumn->chart?->top !== null ? $columnColumn->chart->top : 0),
+				'top' => count($this->items) > 1 || $valueColumn->chart->series || (in_array($columnColumn->name, ['year', 'month'], true) && $valueColumn->chart->cumulative) ? 25 : ($columnColumn->chart?->top !== null ? $columnColumn->chart->top : 0),
 				'bottom' => $columnColumn->chart?->bottom !== null ? $columnColumn->chart->bottom : 0,
 			],
 			'legend' => [
@@ -258,7 +269,12 @@ class ChartControl extends DataControl
 				$options['vAxes'][] = $vAxe;
 			}
 		}
-		if (count($this->items) == 1 && !$valueColumn->chart->series && in_array($columnColumn->name, ['year', 'month']) && $valueColumn->chart->cumulative) {
+		if (
+			count($this->items) == 1
+			&& !$valueColumn->chart->series
+			&& in_array($columnColumn->name, ['year', 'month'], true)
+			&& $valueColumn->chart->cumulative
+		) {
 			$options['vAxes'][] = [
 				'gridlines' => ['count' => 5],
 				'format' => $valueColumn->chart?->vFormat ? $valueColumn->chart->vFormat : null,

@@ -24,7 +24,8 @@ class ColumnPickerControl extends DataControl
 		private VisualizationControl $main,
 		private array $columns,
 		private string $defaultColumn,
-	) {}
+	) {
+	}
 
 
 	public function loadState(array $params): void

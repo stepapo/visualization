@@ -28,7 +28,12 @@ class VisualizationView extends Config implements View
 	public string $valuePickerTemplate = self::DEFAULT_VIEW['valuePickerTemplate'];
 
 
-	public static function createFromArray(mixed $config = [], mixed $key = null, bool $skipDefaults = false, mixed $parentKey = null): static
+	public static function createFromArray(
+		mixed $config = [],
+		mixed $key = null,
+		bool $skipDefaults = false,
+		mixed $parentKey = null,
+	): static
 	{
 		return parent::createFromArray(array_merge(self::DEFAULT_VIEW, (array) $config), $key, $skipDefaults, $parentKey);
 	}

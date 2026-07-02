@@ -25,7 +25,8 @@ class ValuePickerControl extends DataControl
 		private array $columns,
 		private string $defaultValue,
 		private ?int $valueCollapse,
-	) {}
+	) {
+	}
 
 
 	public function loadState(array $params): void
