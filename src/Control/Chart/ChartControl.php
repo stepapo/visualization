@@ -196,7 +196,7 @@ class ChartControl extends DataControl
 		$columnColumn = $this->main->getColumnColumn();
 		$valueColumn = $this->main->getValueColumn();
 		$yearFilterComponent = $this->main->getComponent('filterList-filter-year');
-		\assert($yearFilterComponent instanceof FilterControl);
+		assert($yearFilterComponent instanceof FilterControl);
 		$options = [
 			'interpolateNulls' => true,
 			'fontName' => $this->visualization->fontName === 'system' ? "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" : $this->visualization->fontName,

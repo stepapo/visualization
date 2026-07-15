@@ -87,7 +87,7 @@ class VisualizationControl extends DataControl implements MainComponent
 		$control = new ColumnPickerControl($this, $this->visualization->columns, $this->visualization->defaultColumn);
 		$control->onPick[] = function (ColumnPickerControl $columnPicker) {
 			$component = $this->getComponent('filterList')->getComponent('filter')->getComponent($columnPicker->column);
-			\assert($component instanceof FilterControl);
+			assert($component instanceof FilterControl);
 			$component->value = null;
 			$this->redrawControl();
 		};
@@ -112,7 +112,7 @@ class VisualizationControl extends DataControl implements MainComponent
 				continue;
 			}
 			$component = $this->getComponent('filterList')->getComponent('filter')->getComponent($column->name);
-			\assert($component instanceof FilterControl);
+			assert($component instanceof FilterControl);
 			$value = $component->value;
 			if (!$value) {
 				continue;
@@ -173,14 +173,14 @@ class VisualizationControl extends DataControl implements MainComponent
 	{
 		if (!isset($this->collection)) {
 			$repositoryName = $this->visualization->entityName;
-			//			$row = $this->getComponent('rowPicker')->row ?? $this->visualization->defaultRow;
-						$column = $this->getComponent('columnPicker')->column ?? $this->visualization->defaultColumn;
+			//$row = $this->getComponent('rowPicker')->row ?? $this->visualization->defaultRow;
+			$column = $this->getComponent('columnPicker')->column ?? $this->visualization->defaultColumn;
 			$addBy = true;
 			$addYear = true;
 			foreach ($this->getCrossColumnNames() as $columnName) {
 				$c = $this->visualization->columns[$columnName];
 				$component = $this->getComponent('filterList')->getComponent('filter')->getComponent($columnName);
-				\assert($component instanceof FilterControl);
+				assert($component instanceof FilterControl);
 				$filterValue = $c->filter && $c->name !== $this->getColumnColumn()->name
 					? $component->value
 					: null;

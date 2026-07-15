@@ -6,18 +6,18 @@ namespace Stepapo\Visualization\Control\ColumnPicker;
 
 use Nette\Application\Attributes\Persistent;
 use Nette\Application\BadRequestException;
+use Nette\Utils\Arrays;
 use Stepapo\Data\Control\DataControl;
 use Stepapo\Visualization\Control\Visualization\VisualizationControl;
 
 
 /**
  * @property-read ColumnPickerTemplate $template
- * @method onPick(ColumnPickerControl $control)
  */
 class ColumnPickerControl extends DataControl
 {
 	#[Persistent] public ?string $column = null;
-	public array $onPick = [];
+	/** @var array<callable(static): void> */ public array $onPick;
 
 
 	public function __construct(
@@ -50,7 +50,7 @@ class ColumnPickerControl extends DataControl
 			throw new BadRequestException;
 		}
 		if ($this->getPresenter()->isAjax()) {
-			$this->onPick($this);
+			Arrays::invoke($this->onPick, $this);
 			$this->redrawControl();
 		}
 	}

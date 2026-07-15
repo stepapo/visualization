@@ -6,18 +6,18 @@ namespace Stepapo\Visualization\Control\ValuePicker;
 
 use Nette\Application\Attributes\Persistent;
 use Nette\Application\BadRequestException;
+use Nette\Utils\Arrays;
 use Stepapo\Data\Control\DataControl;
 use Stepapo\Visualization\Control\Visualization\VisualizationControl;
 
 
 /**
  * @property-read ValuePickerTemplate $template
- * @method onPick(ValuePickerControl $control)
  */
 class ValuePickerControl extends DataControl
 {
 	#[Persistent] public ?string $value = null;
-	public array $onPick = [];
+	/** @var array<callable(static): void> */ public array $onPick;
 
 
 	public function __construct(
@@ -52,7 +52,7 @@ class ValuePickerControl extends DataControl
 			throw new BadRequestException;
 		}
 		if ($this->getPresenter()->isAjax()) {
-			$this->onPick($this);
+			Arrays::invoke($this->onPick, $this);
 			$this->redrawControl();
 		}
 	}
