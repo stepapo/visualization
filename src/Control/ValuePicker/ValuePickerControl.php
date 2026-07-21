@@ -17,7 +17,7 @@ use Stepapo\Visualization\Control\Visualization\VisualizationControl;
 class ValuePickerControl extends DataControl
 {
 	#[Persistent] public ?string $value = null;
-	/** @var array<callable(static): void> */ public array $onPick;
+	/** @var array<callable(static): void> */ public array $onPick = [];
 
 
 	public function __construct(
