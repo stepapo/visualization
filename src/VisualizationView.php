@@ -23,7 +23,6 @@ class VisualizationView extends Config implements View
 	public string $chartTemplate = self::DEFAULT_VIEW['chartTemplate'];
 	public string $filterListTemplate = self::DEFAULT_VIEW['filterListTemplate'];
 	public string $filterTemplate = self::DEFAULT_VIEW['filterTemplate'];
-	public string $rowPickerTemplate = self::DEFAULT_VIEW['rowPickerTemplate'];
 	public string $columnPickerTemplate = self::DEFAULT_VIEW['columnPickerTemplate'];
 	public string $valuePickerTemplate = self::DEFAULT_VIEW['valuePickerTemplate'];
 
