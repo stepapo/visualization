@@ -15,7 +15,6 @@ class VisualizationView extends Config implements View
 		'chartTemplate' => __DIR__ . '/Control/Chart/chart.latte',
 		'filterListTemplate' => __DIR__ . '/../../data/src/Control/FilterList/list.latte',
 		'filterTemplate' => __DIR__ . '/../../data/src/Control/Filter/list.latte',
-		'rowPickerTemplate' => __DIR__ . '/Control/RowPicker/rowPicker.latte',
 		'columnPickerTemplate' => __DIR__ . '/Control/ColumnPicker/columnPicker.latte',
 		'valuePickerTemplate' => __DIR__ . '/Control/ValuePicker/valuePicker.latte',
 	];
